@@ -41,5 +41,10 @@ export function createDessertsRouter(photoDir) {
         const rows = await repository.findAll();
         res.json(rows.map((row) => repository.toDessert(row)));
     });
+    router.get('/:id', async (req, res) => {
+        const id = parseId(req.params.id);
+        const row = await findDessertOrFail(id);
+        res.json(repository.toDessert(row));
+    });
     return router;
 }
