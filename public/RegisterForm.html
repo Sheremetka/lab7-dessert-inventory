@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Реєстрація десерту</title>
+</head>
+
+<body>
+
+  <h2>Реєстрація десерту</h2>
+
+  <form method="post" action="/desserts" enctype="multipart/form-data">
+    <label for="name">Назва:</label><br>
+    <input type="text" id="name" name="name" required maxlength="100"><br><br>
+    <label for="description">Опис:</label><br>
+    <textarea id="description" name="description" rows="4" cols="50"></textarea><br><br>
+    <label for="photo">Фото:</label><br>
+    <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp,image/gif"><br><br>
+    <button type="submit">Зареєструвати</button>
+  </form>
+
+  <p><a href="/SearchForm.html">Знайти десерт</a></p>
+
+</body>
+
+</html>
