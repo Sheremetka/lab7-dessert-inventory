@@ -46,5 +46,19 @@ export function createDessertsRouter(photoDir) {
         const row = await findDessertOrFail(id);
         res.json(repository.toDessert(row));
     });
+    router.get('/:id/photo', async (req, res, next) => {
+        const id = parseId(req.params.id);
+        const row = await findDessertOrFail(id);
+        if (!row.photo_filename) {
+            throw new HttpError(404, `У десерту з id ${id} немає фото.`);
+        }
+        res.sendFile(row.photo_filename, { root: photoDir }, (error) => {
+            if (error && !res.headersSent) {
+                next(error.code === 'ENOENT'
+                    ? new HttpError(404, 'Файл фото не знайдено.')
+                    : error);
+            }
+        });
+    });
     return router;
 }
