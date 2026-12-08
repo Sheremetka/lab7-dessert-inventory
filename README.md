@@ -52,6 +52,7 @@ docker compose down
 | Фото десерту | `/desserts/{id}/photo` | зображення десерту (підресурс) |
 | Пошук | `/search` | пошук десерту за ідентифікатором для форми |
 | Форми | `/RegisterForm.html`, `/SearchForm.html` | HTML-форми реєстрації та пошуку |
+| Документація | `/api-docs` | інтерактивна документація Swagger UI |
 
 ### Операції
 
@@ -67,6 +68,7 @@ docker compose down
 | 8 | Отримати фото | `GET /desserts/{id}/photo` | — | `200`, `image/jpeg`, `image/png`, `image/webp` або `image/gif` | `400`, `404` |
 | 9 | Замінити фото | `PUT /desserts/{id}/photo` | `multipart/form-data` | `200`, `application/json` | `400`, `404` |
 | 10 | Пошук за ідентифікатором | `GET /search?id={id}&includePhoto=on` | — (query) | `200`, `text/html` або `application/json` | `400`, `404` |
+| 11 | Документація API | `GET /api-docs` | — | `200`, `text/html` | — |
 
 Для будь-якого описаного шляху з непідтримуваним методом сервер повертає `405 Method Not Allowed` із заголовком `Allow`, де перелічено дозволені методи. Для невідомого шляху сервер повертає `404`. Для непередбаченої помилки сервер повертає `500`.
 
