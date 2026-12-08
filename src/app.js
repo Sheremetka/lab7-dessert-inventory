@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createDessertsRouter } from './routes/desserts.js';
 import { errorHandler, sendError } from './errors.js';
+import { createSearchRouter } from './routes/search.js';
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -15,8 +16,13 @@ export function createApp(photoDir) {
     res.sendFile(path.join(publicDir, 'RegisterForm.html'));
   });
 
-  app.use('/desserts', createDessertsRouter(photoDir));
+  app.get('/SearchForm.html', (req, res) => {
+    res.sendFile(path.join(publicDir, 'SearchForm.html'));
+  });
 
+  app.use('/desserts', createDessertsRouter(photoDir));
+  app.use('/search', createSearchRouter());
+  
   app.use((req, res) => {
     sendError(res, 404, `Шлях ${req.originalUrl} не знайдено.`);
   });
