@@ -103,5 +103,28 @@ export function createDessertsRouter(photoDir) {
         await deletePhoto(photoDir, row.photo_filename);
         res.status(204).end();
     });
+    router.put('/:id/photo', upload.single('photo'), async (req, res) => {
+        const id = parseId(req.params.id);
+        const existing = await findDessertOrFail(id);
+        if (!req.file) {
+            throw new HttpError(400, 'Файл фото не передано: використайте поле "photo" у multipart/form-data.');
+        }
+
+        const photoFilename = await savePhoto(photoDir, req.file);
+        let row;
+        try {
+            row = await repository.updatePhoto(id, photoFilename);
+        } catch (error) {
+            await deletePhoto(photoDir, photoFilename);
+            throw error;
+        }
+        if (!row) {
+            await deletePhoto(photoDir, photoFilename);
+            throw new HttpError(404, `Десерт з id ${id} не знайдено.`);
+        }
+
+        await deletePhoto(photoDir, existing.photo_filename);
+        res.json(repository.toDessert(row));
+    });
     return router;
 }
