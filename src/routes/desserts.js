@@ -94,5 +94,14 @@ export function createDessertsRouter(photoDir) {
         }
         res.json(repository.toDessert(row));
     });
+    router.delete('/:id', async (req, res) => {
+        const id = parseId(req.params.id);
+        const row = await repository.remove(id);
+        if (!row) {
+            throw new HttpError(404, `Десерт з id ${id} не знайдено.`);
+        }
+        await deletePhoto(photoDir, row.photo_filename);
+        res.status(204).end();
+    });
     return router;
 }
