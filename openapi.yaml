@@ -1,0 +1,410 @@
+openapi: 3.0.3
+info:
+  title: Сервіс інвентаризації десертів
+  version: 1.0.0
+  description: |
+    API для обліку десертів: назва, опис і фото.
+
+    Для будь-якого описаного шляху з непідтримуваним методом сервер повертає
+    `405 Method Not Allowed` із заголовком `Allow`, де перелічено дозволені методи.
+    Для невідомого шляху сервер повертає `404`.
+    Усі помилки мають однакову структуру (схема `Error`).
+servers:
+  - url: http://localhost:3000
+tags:
+  - name: Desserts
+    description: Колекція десертів і окремий десерт
+  - name: Photo
+    description: Фото десерту (підресурс)
+  - name: Search
+    description: Пошук десерту для форми пошуку
+  - name: Forms
+    description: HTML-форми
+
+paths:
+  /RegisterForm.html:
+    get:
+      tags: [Forms]
+      summary: Форма реєстрації десерту
+      operationId: getRegisterForm
+      responses:
+        '200':
+          description: HTML-сторінка з формою реєстрації
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /SearchForm.html:
+    get:
+      tags: [Forms]
+      summary: Форма пошуку десерту
+      operationId: getSearchForm
+      responses:
+        '200':
+          description: HTML-сторінка з формою пошуку
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /desserts:
+    get:
+      tags: [Desserts]
+      summary: Перелік усіх десертів
+      operationId: listDesserts
+      responses:
+        '200':
+          description: Масив десертів, упорядкований за id
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Dessert'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    post:
+      tags: [Desserts]
+      summary: Зареєструвати десерт
+      description: |
+        Приймає дані форми реєстрації. Фото необов'язкове.
+        Тип фото визначається за вмістом файлу, а не за розширенням.
+        Браузер (Accept text/html) отримує HTML-сторінку з результатом, інші клієнти отримують JSON.
+      operationId: createDessert
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  example: Чизкейк
+                description:
+                  type: string
+                  example: Нью-Йорк з ягідним соусом
+                photo:
+                  type: string
+                  format: binary
+                  description: JPEG, PNG, WEBP або GIF, до 5 МБ
+      responses:
+        '201':
+          description: Десерт зареєстровано
+          headers:
+            Location:
+              description: Адреса створеного десерту
+              schema:
+                type: string
+                example: /desserts/1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dessert'
+            text/html:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /desserts/{id}:
+    parameters:
+      - $ref: '#/components/parameters/DessertId'
+    get:
+      tags: [Desserts]
+      summary: Інформація про один десерт
+      operationId: getDessert
+      responses:
+        '200':
+          description: Десерт
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dessert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    patch:
+      tags: [Desserts]
+      summary: Змінити назву та/або опис
+      operationId: updateDessert
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DessertUpdate'
+      responses:
+        '200':
+          description: Оновлений десерт
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dessert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    delete:
+      tags: [Desserts]
+      summary: Видалити десерт з обліку
+      description: Разом із записом видаляється файл фото.
+      operationId: deleteDessert
+      responses:
+        '204':
+          description: Десерт видалено, тіла відповіді немає
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /desserts/{id}/photo:
+    parameters:
+      - $ref: '#/components/parameters/DessertId'
+    get:
+      tags: [Photo]
+      summary: Отримати фото десерту
+      description: Повертає зображення з відповідним Content-Type, браузер показує його як картинку.
+      operationId: getDessertPhoto
+      responses:
+        '200':
+          description: Зображення
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+            image/gif:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+    put:
+      tags: [Photo]
+      summary: Замінити фото десерту
+      description: Старе фото видаляється з диска після успішної заміни.
+      operationId: replaceDessertPhoto
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo:
+                  type: string
+                  format: binary
+                  description: JPEG, PNG, WEBP або GIF, до 5 МБ
+      responses:
+        '200':
+          description: Десерт з оновленим фото
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dessert'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /search:
+    get:
+      tags: [Search]
+      summary: Знайти десерт за ідентифікатором
+      description: |
+        Обробляє форму пошуку. Якщо прапорець вимкнено, браузер не надсилає параметр
+        includePhoto, і поля photo_url у результаті немає.
+      operationId: searchDessert
+      parameters:
+        - name: id
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+        - name: includePhoto
+          in: query
+          required: false
+          description: Якщо параметр присутній, у результат додається photo_url
+          schema:
+            type: string
+            enum: ['on']
+      responses:
+        '200':
+          description: Знайдений десерт
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResult'
+            text/html:
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  parameters:
+    DessertId:
+      name: id
+      in: path
+      required: true
+      description: Ідентифікатор десерту
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 2147483647
+
+  schemas:
+    Dessert:
+      type: object
+      required: [id, name, description, photo_url, created_at]
+      properties:
+        id:
+          type: integer
+          readOnly: true
+          example: 1
+        name:
+          type: string
+          example: Чизкейк
+        description:
+          type: string
+          example: Нью-Йорк з ягідним соусом
+        photo_url:
+          type: string
+          nullable: true
+          readOnly: true
+          example: /desserts/1/photo
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+          example: '2026-12-08T10:00:00.000Z'
+
+    SearchResult:
+      type: object
+      required: [id, name, description, created_at]
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: Чизкейк
+        description:
+          type: string
+          example: Нью-Йорк з ягідним соусом
+        photo_url:
+          type: string
+          nullable: true
+          description: Присутнє лише тоді, коли передано includePhoto
+          example: /desserts/1/photo
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-12-08T10:00:00.000Z'
+
+    DessertUpdate:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Чизкейк Нью-Йорк
+        description:
+          type: string
+          example: З ягідним соусом
+
+    Error:
+      type: object
+      required: [status, error, message]
+      properties:
+        status:
+          type: integer
+          example: 404
+        error:
+          type: string
+          example: Not Found
+        message:
+          type: string
+          example: Десерт з id 7 не знайдено.
+
+  responses:
+    BadRequest:
+      description: Некоректні вхідні дані
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            status: 400
+            error: Bad Request
+            message: Назва десерту обов’язкова.
+    NotFound:
+      description: Десерту або його фото немає
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            status: 404
+            error: Not Found
+            message: Десерт з id 7 не знайдено.
+    UnsupportedMediaType:
+      description: Тіло запиту не в форматі application/json
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            status: 415
+            error: Unsupported Media Type
+            message: Тіло запиту має бути у форматі application/json.
+    InternalError:
+      description: Внутрішня помилка сервера
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            status: 500
+            error: Internal Server Error
+            message: Внутрішня помилка сервера.
