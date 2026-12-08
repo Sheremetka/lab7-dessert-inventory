@@ -2,7 +2,7 @@ import { Router } from 'express';
 import * as repository from '../repository.js';
 import { upload, savePhoto, deletePhoto } from '../photos.js';
 import { parseId, validateName, validateDescription } from '../validation.js';
-import { HttpError } from '../errors.js';
+import { HttpError, methodNotAllowed } from '../errors.js';
 import { renderPage, renderDessert } from '../html.js';
 
 async function findDessertOrFail(id) {
@@ -126,5 +126,8 @@ export function createDessertsRouter(photoDir) {
         await deletePhoto(photoDir, existing.photo_filename);
         res.json(repository.toDessert(row));
     });
+    router.all('/', methodNotAllowed(['GET', 'POST']));
+    router.all('/:id', methodNotAllowed(['GET', 'PATCH', 'DELETE']));
+    router.all('/:id/photo', methodNotAllowed(['GET', 'PUT']));
     return router;
 }

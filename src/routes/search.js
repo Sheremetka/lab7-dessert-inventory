@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import * as repository from '../repository.js';
 import { parseId } from '../validation.js';
-import { HttpError } from '../errors.js';
+import { HttpError, methodNotAllowed } from '../errors.js';
 import { renderPage, renderDessert } from '../html.js';
 
 export function createSearchRouter() {
@@ -23,6 +23,6 @@ export function createSearchRouter() {
       default: () => res.json(dessert),
     });
   });
-
+  router.all('/', methodNotAllowed(['GET']));
   return router;
 }
