@@ -60,5 +60,39 @@ export function createDessertsRouter(photoDir) {
             }
         });
     });
+    router.patch('/:id', async (req, res) => {
+        const id = parseId(req.params.id);
+        if (!req.is('application/json')) {
+            throw new HttpError(415, 'Тіло запиту має бути у форматі application/json.');
+        }
+
+        const body = req.body;
+        if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+            throw new HttpError(400, 'Тіло запиту має бути JSON-об’єктом.');
+        }
+
+        const allowedFields = ['name', 'description'];
+        const forbiddenFields = Object.keys(body).filter((key) => !allowedFields.includes(key));
+        if (forbiddenFields.length > 0) {
+            throw new HttpError(400, `Поля ${forbiddenFields.join(', ')} не можна змінювати.`);
+        }
+        if (!('name' in body) && !('description' in body)) {
+            throw new HttpError(400, 'Потрібно передати хоча б одне поле: name або description.');
+        }
+
+        const fields = {};
+        if ('name' in body) {
+            fields.name = validateName(body.name);
+        }
+        if ('description' in body) {
+            fields.description = validateDescription(body.description);
+        }
+
+        const row = await repository.updateFields(id, fields);
+        if (!row) {
+            throw new HttpError(404, `Десерт з id ${id} не знайдено.`);
+        }
+        res.json(repository.toDessert(row));
+    });
     return router;
 }
