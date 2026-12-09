@@ -40,4 +40,5 @@ const app = createApp(photoDir);
 app.listen(options.port, options.host, () => {
   console.log(`Сервер запущено на http://${options.host}:${options.port}`);
   console.log(`Директорія для фото: ${photoDir}`);
+  console.log(`Документація: http://localhost:${options.port}/api-docs`);
 });
